@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   build:
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact_id }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -37,6 +39,7 @@ jobs:
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - name: Upload artifact
+        id: upload
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ./docs
@@ -50,4 +53,33 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        # deploy-pages v5.0.1 still bundles the deprecated Node.js punycode module.
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        timeout-minutes: 10
+        env:
+          ARTIFACT_ID: ${{ needs.build.outputs.artifact_id }}
+        with:
+          script: |
+            const artifact = Number(process.env.ARTIFACT_ID)
+            if (!Number.isSafeInteger(artifact) || artifact <= 0) {
+              throw new Error('Missing GitHub Pages artifact ID')
+            }
+            const { data } = await github.request('POST /repos/{owner}/{repo}/pages/deployments', {
+              ...context.repo,
+              artifact_id: artifact,
+              pages_build_version: context.sha,
+              oidc_token: await core.getIDToken()
+            })
+            core.setOutput('page_url', data.page_url)
+            const deployment = data.id || context.sha
+            for (;;) {
+              await new Promise(resolve => setTimeout(resolve, 5000))
+              const { data: { status } } = await github.request(
+                'GET /repos/{owner}/{repo}/pages/deployments/{deployment}',
+                { ...context.repo, deployment }
+              )
+              if (status === 'succeed') return
+              if (['deployment_failed', 'deployment_content_failed', 'deployment_cancelled', 'deployment_lost'].includes(status)) {
+                throw new Error('GitHub Pages reported ' + status)
+              }
+            }
