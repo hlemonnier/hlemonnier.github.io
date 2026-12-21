@@ -1,6 +1,6 @@
 baseURL: "https://hlemonnier.github.io/"
 title: "Hugo Lemonnier"
-languageCode: "en"
+locale: "en"
 theme: "PaperMod"
 
 # Génération locale dans public/ (le déploiement force la sortie vers docs/)
