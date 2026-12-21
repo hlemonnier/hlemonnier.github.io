@@ -79,3 +79,7 @@ The theme is tracked as a submodule in `themes/PaperMod`.
 
 ## License
 Content © Hugo Lemonnier. The code and configuration in this repository are provided as-is for personal site usage.
+
+## Theme compatibility
+
+Five templates override PaperMod at `3bb0ca281fd17eff8e3489011a444f326d7c4c72` to use Hugo's current language fields. See [the theme license](licenses/PaperMod.txt). When updating the submodule, check whether you can remove `layouts/_default/{baseof.html,rss.xml}`, `layouts/partials/{header,translation_list}.html` and `layouts/partials/templates/opengraph.html`. Compare the English and French outputs before removing the overrides.
